@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= deal.title %> — Procurement</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/" class="nav-logo">
+        <span class="dot"></span> Procurement
+    </a>
+    <ul class="nav-links">
+        <% if (user) { %>
+            <li><a href="/">Deals</a></li>
+            <li><a href="/my-orders">My Orders</a></li>
+            <% if (user.is_admin) { %>
+                <li><a href="/deals/new">+ New Deal</a></li>
+                <li><a href="/admin/orders">All Orders</a></li>
+            <% } %>
+            <li><a href="/logout">Logout</a></li>
+        <% } else { %>
+            <li><a href="/login">Login</a></li>
+            <li><a href="/signup" class="nav-btn">Sign Up</a></li>
+        <% } %>
+    </ul>
+</nav>
+
+<!-- Top: gallery left, info right -->
+<div class="product-top">
+    <div class="product-gallery">
+        <div class="gallery-main">
+            <% if (images.length > 0) { %>
+                <img id="mainImage" src="<%= images[0].image_url %>" alt="<%= deal.title %>">
+            <% } else { %>
+                <span class="gallery-placeholder">No image available</span>
+            <% } %>
+        </div>
+
+        <% if (images.length > 1) { %>
+            <div class="gallery-thumbs">
+                <% images.forEach((img, i) => { %>
+                    <button type="button" class="thumb-btn <%= i === 0 ? 'active' : '' %>" data-src="<%= img.image_url %>">
+                        <img src="<%= img.image_url %>" alt="View <%= i + 1 %>">
+                    </button>
+                <% }) %>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="product-info-panel">
+        <p class="hero-eyebrow">Deal #<%= deal.id %></p>
+        <h1><%= deal.title %></h1>
+        <div class="product-info-tags">
+            <span class="deal-tag price">$<%= deal.sell_price %></span>
+            <span class="deal-tag slots"><%= deal.slots_remaining %>/<%= deal.slots_total %> slots</span>
+            <span class="deal-tag wait"><%= deal.estimated_wait_days %>d wait</span>
+        </div>
+
+        <p class="panel-desc"><%= deal.description %></p>
+
+        <div class="panel-meta-list">
+            <div class="panel-meta-row"><span>Deposit required</span><strong>$<%= deal.deposit_amount %></strong></div>
+            <div class="panel-meta-row"><span>Estimated wait</span><strong><%= deal.estimated_wait_days %> days</strong></div>
+            <div class="panel-meta-row"><span>Slots remaining</span><strong><%= deal.slots_remaining %> / <%= deal.slots_total %></strong></div>
+        </div>
+
+        <% if (user && deal.slots_remaining > 0) { %>
+            <form method="POST" action="/deals/<%= deal.id %>/reserve">
+                <button type="submit" class="reserve-btn-lg">Reserve Now</button>
+            </form>
+        <% } else if (deal.slots_remaining <= 0) { %>
+            <span class="fully-booked">Fully Booked</span>
+        <% } else { %>
+            <a href="/login" class="reserve-btn-lg">Log in to Reserve</a>
+        <% } %>
+    </div>
+</div>
+
+<!-- Below the fold: storytelling sections -->
+<section class="product-section alt-bg reveal">
+    <div class="section-inner">
+        <p class="section-label">How It Works</p>
+        <ol class="how-it-works">
+            <li><span>01</span>Reserve your slot — no payment needed yet, this just locks your spot.</li>
+            <li><span>02</span>We message you on Telegram to confirm and collect your deposit via ABA QR.</li>
+            <li><span>03</span>We order, ship, and clear customs — track progress anytime in "My Orders."</li>
+            <li><span>04</span>Pickup or delivery once it lands in Phnom Penh.</li>
+        </ol>
+    </div>
+</section>
+
+<section class="product-section reveal">
+    <div class="section-inner" style="max-width:900px;">
+        <p class="section-label">Why Reserve With Us</p>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <p class="feature-label">No Upfront Risk</p>
+                <p>Pay only a deposit now — the balance is due once your order is confirmed and shipping.</p>
+            </div>
+            <div class="feature-card">
+                <p class="feature-label">Direct Sourcing</p>
+                <p>We buy straight from verified sellers in China — no local retail markup added.</p>
+            </div>
+            <div class="feature-card">
+                <p class="feature-label">Status Tracking</p>
+                <p>Check your order's status anytime in "My Orders" instead of messaging for updates.</p>
+            </div>
+            <div class="feature-card">
+                <p class="feature-label">Telegram Support</p>
+                <p>A real person handles your order from reservation to delivery — not a bot.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Final CTA -->
+<div class="product-cta-footer">
+    <% if (user && deal.slots_remaining > 0) { %>
+        <form method="POST" action="/deals/<%= deal.id %>/reserve">
+            <button type="submit" class="reserve-btn-lg">Reserve Now &mdash; $<%= deal.deposit_amount %> deposit</button>
+        </form>
+    <% } else if (deal.slots_remaining <= 0) { %>
+        <span class="fully-booked">Fully Booked</span>
+    <% } else { %>
+        <a href="/login" class="reserve-btn-lg">Log in to Reserve</a>
+    <% } %>
+</div>
+
+<a href="/" class="back-link" style="display:block;text-align:center;margin:2rem auto;width:fit-content;">&larr; Back to all deals</a>
+
+<footer class="footer">
+    <p>Procurement Deals &mdash; Phnom Penh, Cambodia</p>
+</footer>
+
+<script>
+  // Gallery thumbnail swap
+  const mainImg = document.getElementById('mainImage');
+  document.querySelectorAll('.thumb-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mainImg.src = btn.dataset.src;
+      document.querySelectorAll('.thumb-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Scroll-reveal sections
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.15 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

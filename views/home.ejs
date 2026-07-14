@@ -84,23 +84,36 @@
         <div class="deals-grid">
             <% deals.forEach(deal => { %>
                 <div class="deal-card">
-                    <div class="deal-card-img">
-                        <% if (deal.image_url) { %>
-                            <img src="<%= deal.image_url %>" alt="<%= deal.title %>">
-                        <% } else { %>
-                            <span class="placeholder">No image</span>
-                        <% } %>
-                    </div>
-                    <div class="deal-card-body">
-                        <h2><%= deal.title %></h2>
-                        <p class="deal-desc"><%= deal.description %></p>
-                        <div class="deal-meta">
-                            <span class="deal-tag price">$<%= deal.sell_price %></span>
-                            <span class="deal-tag">Deposit: $<%= deal.deposit_amount %></span>
-                            <span class="deal-tag slots"><%= deal.slots_remaining %>/<%= deal.slots_total %> slots</span>
-                            <span class="deal-tag wait"><%= deal.estimated_wait_days %>d wait</span>
+                    <a href="/deals/<%= deal.id %>" class="deal-card-link" style="display:block;">
+                        <div class="deal-card-img">
+                            <% if (deal.image_url) { %>
+                                <img src="<%= deal.image_url %>" alt="<%= deal.title %>">
+                            <% } else { %>
+                                <span class="placeholder">No image</span>
+                            <% } %>
                         </div>
-
+                        <div class="deal-card-body">
+                            <h2><%= deal.title %></h2>
+                            <p class="deal-desc"><%= deal.description %></p>
+                            <div class="deal-meta">
+                                <span class="deal-tag price">$<%= deal.sell_price %></span>
+                                <span class="deal-tag">Deposit: $<%= deal.deposit_amount %></span>
+                                <span class="deal-tag slots"><%= deal.slots_remaining %>/<%= deal.slots_total %> slots</span>
+                                <span class="deal-tag wait"><%= deal.estimated_wait_days %>d wait</span>
+                            </div>
+                        </div>
+                    </a>
+                    <% if (user && user.is_admin) { %>
+                        <div style="display:flex;gap:0.5rem;padding:0 1.2rem 0.6rem;">
+                            <form method="POST" action="/deals/<%= deal.id %>/close" style="margin:0;flex:1;">
+                                <button type="submit" style="width:100%;background:#888;color:#fff;font-family:'Space Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;padding:0.4rem;border:none;cursor:pointer;">Close</button>
+                            </form>
+                            <form method="POST" action="/deals/<%= deal.id %>/delete" style="margin:0;flex:1;" onsubmit="return confirm('Delete this deal permanently? This cannot be undone.');">
+                                <button type="submit" style="width:100%;background:#d71921;color:#fff;font-family:'Space Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;padding:0.4rem;border:none;cursor:pointer;">Delete</button>
+                            </form>
+                        </div>
+                    <% } %>
+                    <div style="padding:0 1.2rem 1.2rem;">
                         <% if (user && deal.slots_remaining > 0) { %>
                             <form method="POST" action="/deals/<%= deal.id %>/reserve" style="margin:0">
                                 <button type="submit" class="reserve-btn">Reserve Now</button>

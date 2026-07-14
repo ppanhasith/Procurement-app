@@ -4,6 +4,13 @@ const path = require('path');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
 const pool = require('./db');
+const multer = require('multer');
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, 'public/uploads'),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+});
+
+const upload = multer({ storage });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -117,19 +124,70 @@ app.get('/deals/new', requireAdmin, (req, res) => {
     res.render('new-deal', { error: null});
 });
 
-app.post('/deals/new', requireAdmin, async (req, res) => {
+app.post('/deals/new', requireAdmin, upload.array('images', 6), async (req, res) => {
     const { title, description, source_price, sell_price, deposit_amount, slots_total, estimated_wait_days } = req.body;
+    const files = req.files || [];
+    const primary_image_url = files.length > 0 ? '/uploads/' + files[0].filename : null;
 
     try {
-        await pool.query(
-            `INSERT INTO deals (title, description, source_price, sell_price, deposit_amount, slots_total, slots_remaining, estimated_wait_days)
-            VALUES ($1, $2, $3, $4, $5, $6, $6, $7)`,
-            [title, description, source_price, sell_price, deposit_amount, slots_total, estimated_wait_days]
+        const result = await pool.query(
+            `INSERT INTO deals (title, description, source_price, sell_price, deposit_amount, slots_total, slots_remaining, estimated_wait_days, image_url)
+            VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8) RETURNING id`,
+            [title, description, source_price, sell_price, deposit_amount, slots_total, estimated_wait_days, primary_image_url]
         );
+        const dealId = result.rows[0].id;
+
+        for (const file of files) {
+            await pool.query(
+                'INSERT INTO deal_images (deal_id, image_url) VALUES ($1, $2)',
+                [dealId, '/uploads/' + file.filename]
+            );
+        }
+
         res.redirect('/');
     } catch (err) {
         console.error(err);
-        res.render('new-deal', { error: 'Something went wrong creatinf the deal.'});
+        res.render('new-deal', { error: 'Something went wrong creating the deal.'});
+    }
+});
+
+app.get('/deals/:id', async (req, res) => {
+    try {
+        const dealResult = await pool.query('SELECT * FROM deals WHERE id = $1', [req.params.id]);
+        if (dealResult.rows.length === 0) {
+            return res.status(404).send('Deal not found.');
+        }
+        const imagesResult = await pool.query('SELECT * FROM deal_images WHERE deal_id = $1 ORDER BY id', [req.params.id]);
+        let images = imagesResult.rows;
+        if (images.length === 0 && dealResult.rows[0].image_url) {
+            images = [{ image_url: dealResult.rows[0].image_url }];
+        }
+        res.render('deal-detail', { deal: dealResult.rows[0], images, user: req.session.user });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Something went wrong.');
+    }
+});
+
+// Close a deal (soft — keeps order history)
+app.post('/deals/:id/close', requireAdmin, async (req, res) => {
+    try {
+        await pool.query("UPDATE deals SET status = 'closed' WHERE id = $1", [req.params.id]);
+        res.redirect('/');
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Something went wrong closing this deal.');
+    }
+});
+
+// Delete a deal permanently (hard — also removes its orders via CASCADE)
+app.post('/deals/:id/delete', requireAdmin, async (req, res) => {
+    try {
+        await pool.query('DELETE FROM deals WHERE id = $1', [req.params.id]);
+        res.redirect('/');
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Something went wrong deleting this deal.');
     }
 });
 

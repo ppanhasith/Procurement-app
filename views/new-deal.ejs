@@ -28,10 +28,14 @@
             <div class="error-msg" style="background:#fff5f5;border-left:3px solid #d71921;padding:0.6rem 0.8rem;font-size:0.85rem;color:#d71921;margin-bottom:1rem;"><%= error %></div>
         <% } %>
 
-        <form method="POST" action="/deals/new">
+        <form method="POST" action="/deals/new" enctype="multipart/form-data">
             <div class="form-group">
                 <label>Title</label>
                 <input type="text" name="title" required placeholder="e.g. RTX 4060 Graphics Card">
+            </div>
+            <div class="form-group">
+                <label>Product images (you can select multiple)</label>
+                <input type="file" name="images" accept="image/*" multiple>
             </div>
             <div class="form-group">
                 <label>Description</label>
