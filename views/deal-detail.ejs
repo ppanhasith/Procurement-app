@@ -67,7 +67,9 @@
             <div class="panel-meta-row"><span>Slots remaining</span><strong><%= deal.slots_remaining %> / <%= deal.slots_total %></strong></div>
         </div>
 
-        <% if (user && deal.slots_remaining > 0) { %>
+        <% if (deal.status !== 'open') { %>
+            <span class="fully-booked">Deal Closed</span>
+        <% } else if (user && deal.slots_remaining > 0) { %>
             <form method="POST" action="/deals/<%= deal.id %>/reserve">
                 <button type="submit" class="reserve-btn-lg">Reserve Now</button>
             </form>
@@ -85,7 +87,7 @@
         <p class="section-label">How It Works</p>
         <ol class="how-it-works">
             <li><span>01</span>Reserve your slot — no payment needed yet, this just locks your spot.</li>
-            <li><span>02</span>We message you on Telegram to confirm and collect your deposit via ABA QR.</li>
+            <li><span>02</span>We send ABA QR deposit instructions on Telegram if you provide a handle, or by email otherwise.</li>
             <li><span>03</span>We order, ship, and clear customs — track progress anytime in "My Orders."</li>
             <li><span>04</span>Pickup or delivery once it lands in Phnom Penh.</li>
         </ol>
@@ -109,7 +111,7 @@
                 <p>Check your order's status anytime in "My Orders" instead of messaging for updates.</p>
             </div>
             <div class="feature-card">
-                <p class="feature-label">Telegram Support</p>
+                <p class="feature-label">Order Support</p>
                 <p>A real person handles your order from reservation to delivery — not a bot.</p>
             </div>
         </div>
@@ -118,7 +120,9 @@
 
 <!-- Final CTA -->
 <div class="product-cta-footer">
-    <% if (user && deal.slots_remaining > 0) { %>
+    <% if (deal.status !== 'open') { %>
+        <span class="fully-booked">Deal Closed</span>
+    <% } else if (user && deal.slots_remaining > 0) { %>
         <form method="POST" action="/deals/<%= deal.id %>/reserve">
             <button type="submit" class="reserve-btn-lg">Reserve Now &mdash; $<%= deal.deposit_amount %> deposit</button>
         </form>

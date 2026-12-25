@@ -46,6 +46,9 @@
                         <span class="deal-tag">Deposit: $<%= order.deposit_amount %></span>
                     </div>
                     <p>Status: <span class="status-tag <%= order.status %>"><%= order.status.replace(/_/g, ' ') %></span></p>
+                    <% if (order.status === 'pending_contact') { %>
+                        <p>We'll send your ABA QR deposit instructions to <%= order.telegram_handle ? 'your Telegram (' + order.telegram_handle + ')' : user.email %>.</p>
+                    <% } %>
                     <p style="color:#888;font-size:0.85rem;margin-top:0.5rem;">Reserved: <%= new Date(order.created_at).toLocaleDateString() %></p>
                 </div>
             <% }) %>
