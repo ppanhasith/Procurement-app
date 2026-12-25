@@ -1,4 +1,6 @@
-CREATE TABLE users (
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     telegram_handle VARCHAR(100),
@@ -8,7 +10,7 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE TABLE deals (
+CREATE TABLE IF NOT EXISTS deals (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     description TEXT,
@@ -22,7 +24,7 @@ CREATE TABLE deals (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     deal_id INTEGER REFERENCES deals(id) ON DELETE CASCADE,
@@ -30,4 +32,14 @@ CREATE TABLE orders (
     admin_notes TEXT,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
-)
+);
+
+ALTER TABLE deals ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+CREATE TABLE IF NOT EXISTS deal_images (
+    id SERIAL PRIMARY KEY,
+    deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    image_url TEXT NOT NULL
+);
+
+COMMIT;

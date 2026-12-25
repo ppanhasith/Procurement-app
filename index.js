@@ -15,6 +15,11 @@ const upload = multer({ storage });
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const supportHandle = (process.env.TELEGRAM_SUPPORT_HANDLE || '').trim().replace(/^@/, '');
+app.locals.telegramSupportUrl = /^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(supportHandle)
+    ? 'https://t.me/' + supportHandle
+    : null;
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -54,7 +59,7 @@ app.post('/signup', async (req, res) => {
     const result = await pool.query(
         `INSERT INTO users (name, email, password_hash, telegram_handle)
         VALUES ($1, $2, $3, $4) RETURNING id, name, email, is_admin`,
-        [name, email, password_hash, telegram_handle]
+        [name, email, password_hash, telegram_handle?.trim() || null]
     );
 
     req.session.user = result.rows[0];
@@ -195,28 +200,24 @@ app.post('/deals/:id/reserve', requireLogin, async (req, res) => {
     const dealId = req.params.id;
     
     try {
-        const dealResult = await pool.query('SELECT * FROM deals WHERE id = $1', [dealId]);
-        if (dealResult.rows.length === 0) {
-            return res.status(404).send('Deal not found.');
-        }
-        const deal = dealResult.rows[0];
-        if (deal.slots_remaining <= 0) {
-            return res.status(400).send('Sorry, this deal is fully booked.');
-        }
-        await pool.query('BEGIN');
-        await pool.query(
-            'INSERT INTO orders (user_id, deal_id) VALUES ($1, $2)',
-            [req.session.user.id, dealId]
+        const reservation = await pool.query(
+            `WITH reserved_slot AS (
+                UPDATE deals SET slots_remaining = slots_remaining - 1
+                WHERE id = $1 AND status = 'open' AND slots_remaining > 0
+                RETURNING id
+            )
+            INSERT INTO orders (user_id, deal_id)
+            SELECT $2, id FROM reserved_slot`,
+            [dealId, req.session.user.id]
         );
-        await pool.query(
-            'UPDATE deals SET slots_remaining = slots_remaining - 1 WHERE id = $1',
-            [dealId]
-        );
-        await pool.query('COMMIT');
-
+        if (!reservation.rowCount) {
+            const deal = await pool.query('SELECT status FROM deals WHERE id = $1', [dealId]);
+            if (!deal.rowCount) return res.status(404).send('Deal not found.');
+            if (deal.rows[0].status !== 'open') return res.status(409).send('This deal is closed.');
+            return res.status(409).send('Sorry, this deal is fully booked.');
+        }
         res.redirect('/my-orders');
     } catch (err) {
-        await pool.query('ROLLBACK');
         console.error(err);
         res.status(500).send('Something went wrong reserving this deal.');
     }
@@ -224,8 +225,9 @@ app.post('/deals/:id/reserve', requireLogin, async (req, res) => {
 app.get('/my-orders' , requireLogin, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT orders.*, deals.title, deals.sell_price, deals.deposit_amount
+            `SELECT orders.*, deals.title, deals.sell_price, deals.deposit_amount, users.telegram_handle
             FROM orders
+            JOIN users ON users.id = orders.user_id
             JOIN deals ON orders.deal_id = deals.id
             WHERE orders.user_id = $1
             ORDER BY orders.created_at DESC`,
